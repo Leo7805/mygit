@@ -11,24 +11,25 @@ author:
     - date: <25/07/2025>
 
 version:
-    - 0.1.0
+    - 0.1.1
     - 25/07/2025
 """
 
 import sys
-import os
 from pathlib import Path
 import mygit_helper as helper
 
-# check argument count
-cmd = os.path.basename(sys.argv[0])
-helper.check_arg_count(f"usage: {cmd}")
 
-# check if the directory is already a git repository
-if os.path.exists(".mygit"):
+# check argument count
+cmd = Path(sys.argv[0]).name  # get the command name
+helper.check_args_count(f"usage: {cmd}")
+
+# check if .mygit/ exists
+mygit_dir = Path(".mygit")
+if mygit_dir.exists():
     print(f"{cmd}: error: .mygit already exists", file=sys.stderr)
     sys.exit(1)
 
 # create a new git repository
-os.makedirs(".mygit")
+mygit_dir.mkdir()
 print("Initialized empty mygit repository in .mygit")
