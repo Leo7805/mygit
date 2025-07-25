@@ -1,0 +1,34 @@
+#!/usr/bin/env python3
+"""
+mygit-init: initialize a new mygit repository
+
+Usage:
+    mygit-init
+
+author:
+    - name: <Jin Liu>
+    - email: <z5596858@ad.unsw.edu.au>
+    - date: <25/07/2025>
+
+version:
+    - 0.1.0
+    - 25/07/2025
+"""
+
+import sys
+import os
+from pathlib import Path
+import mygit_helper as helper
+
+# check argument count
+cmd = os.path.basename(sys.argv[0])
+helper.check_arg_count(f"usage: {cmd}")
+
+# check if the directory is already a git repository
+if os.path.exists(".mygit"):
+    print(f"{cmd}: error: .mygit already exists", file=sys.stderr)
+    sys.exit(1)
+
+# create a new git repository
+os.makedirs(".mygit")
+print("Initialized empty mygit repository in .mygit")
