@@ -1,0 +1,71 @@
+#!/usr/bin/env python3
+
+"""
+mygit-commit: saves a copy of all files in the index to the repository.
+
+Usage:
+    mygit-commit mygit-commit [-a] -m commit-message
+
+author:
+    - name: <Jin Liu>
+    - email: <z5596858@ad.unsw.edu.au>
+    - date: <25/07/2025>
+
+version:
+    - 0.1.1
+    - 25/07/2025
+"""
+
+from calendar import c
+import sys
+from pathlib import Path
+import shutil
+
+
+cmd = Path(sys.argv[0]).name  # get the command name
+args = sys.argv[1:]
+
+# check if the arguments are valid
+if len(args) == 2 and args[0] == '-m' and not args[1].startswith('-'):
+    pass
+elif len(args) == 3 and args[0] == '-a' and args[1] == '-m' and not args[2].startswith('-'):
+    pass
+else:
+    print(f"usage: {cmd} [-a] -m <message>", file=sys.stderr)
+    sys.exit(1)
+
+message = args[-1]
+stage_dir = Path(".mygit/index")
+repo_dir = Path(".mygit/repository")
+
+# check if staged files are empty
+has_staged_files = False
+for file in stage_dir.iterdir():
+    if file.is_file():
+        has_staged_files = True
+if not has_staged_files:
+    print("nothing to commit")
+    sys.exit(0)
+
+commit_num = 0
+repo_dir.mkdir(parents=True, exist_ok=True)
+for file in repo_dir.iterdir():
+    if file.is_dir():
+        commit_num += 1
+commit_dir = repo_dir / f"commit_{commit_num}"
+commit_dir.mkdir(parents=True, exist_ok=True)
+
+# copy the files from the index to the repository
+for file in stage_dir.iterdir():
+    if file.is_file():
+        shutil.move(file, commit_dir / file.name)
+
+# write the commit message to the commit file
+commit_file = repo_dir / "commit"
+commit_file.touch()
+with open(commit_file, "r+") as f:
+    content = f.read()
+    f.seek(0)
+    f.write(f"{commit_num} {message}\n")
+    f.write(content)
+print(f"Committed as commit {commit_num}")
