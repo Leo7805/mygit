@@ -1,2 +1,39 @@
 #!/usr/bin/env python3
 
+"""
+    mygit-log: prints a line for every commit made to the repository.
+
+    Usage:
+        mygit-log
+
+    Author:
+        - name: <Jin Liu>
+        - email: <z5596858@ad.unsw.edu.au>
+        - date: <25/07/2025>
+
+    Version:
+        - 0.2
+        - 08/08/2025
+
+"""
+
+import sys
+from pathlib import Path
+import mygit_helper as helper
+
+
+cmd = Path(sys.argv[0]).name
+args = sys.argv[1:]
+
+helper.check_mygit_dir(cmd)  # check if ".mygit/" exists
+
+# check argument count
+if len(args) != 0:
+    print(f"usage: {cmd}", file=sys.stderr)
+    sys.exit(1)
+
+
+commit_msg_file = Path(".mygit/repository/commit_message")
+with open(commit_msg_file, "r") as f:
+    for line in f:
+        print(line, end="")

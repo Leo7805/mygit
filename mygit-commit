@@ -12,18 +12,22 @@ author:
     - date: <25/07/2025>
 
 version:
-    - 0.1.1
-    - 25/07/2025
+    - 0.2
+    - 08/08/2025
 """
 
 from calendar import c
 import sys
 from pathlib import Path
 import shutil
+import hashlib
+import mygit_helper as helper
 
 
 cmd = Path(sys.argv[0]).name  # get the command name
 args = sys.argv[1:]
+
+helper.check_mygit_dir(cmd)  # check if ".mygit/" exists
 
 # check if the arguments are valid
 if len(args) == 2 and args[0] == '-m' and not args[1].startswith('-'):
@@ -31,7 +35,7 @@ if len(args) == 2 and args[0] == '-m' and not args[1].startswith('-'):
 elif len(args) == 3 and args[0] == '-a' and args[1] == '-m' and not args[2].startswith('-'):
     pass
 else:
-    print(f"usage: {cmd} [-a] -m <message>", file=sys.stderr)
+    print(f"usage: {cmd} [-a] -m commit-message", file=sys.stderr)
     sys.exit(1)
 
 message = args[-1]
@@ -61,7 +65,7 @@ for file in stage_dir.iterdir():
         shutil.move(file, commit_dir / file.name)
 
 # write the commit message to the commit file
-commit_file = repo_dir / "commit"
+commit_file = repo_dir / "commit_message"
 commit_file.touch()
 with open(commit_file, "r+") as f:
     content = f.read()
@@ -69,3 +73,5 @@ with open(commit_file, "r+") as f:
     f.write(f"{commit_num} {message}\n")
     f.write(content)
 print(f"Committed as commit {commit_num}")
+
+# clear indexed files hash (retain the index)

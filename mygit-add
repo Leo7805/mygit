@@ -12,47 +12,55 @@ author:
     - date: <25/07/2025>
 
 version:
-    - 0.1.1
-    - 25/07/2025
+    - 0.4
+    - 09/08/2025
 """
 
 import sys
-from pathlib import Path
-import mygit_helper as helper
 import re
 import shutil
+from pathlib import Path
+from importlib.metadata import files
+from mygit_helper import *
 
 
 cmd = Path(sys.argv[0]).name  # get the command name
-files = sys.argv[1:]  # get the filenames
+files_to_add = sys.argv[1:]  # get the filenames
 
-# check if .mygit/ exists
-mygit_dir = Path(".mygit")
-if not mygit_dir.exists():
-    print(f"{cmd}: error: mygit repository directory .mygit not found", file=sys.stderr)
-    sys.exit(1)
+check_mygit_dir(cmd) # check if ".mygit/" exists
 
 # check argument count
-if not files:
-    print(f"usage: {cmd} <filenames>", file=sys.stderr)
-    sys.exit(1)
+if not files_to_add:
+    print_error(f"usage: {cmd} <filenames>")
 
-# check files
-file_pattern = r"^[a-zA-Z0-9][a-zA-Z0-9_.-]*$"
-for file in files:
-    if not re.match(file_pattern, file):  # check if the file is a valid filename
-        print(f"{cmd}: error: invalid filename '{file}'", file=sys.stderr)
-        sys.exit(1)
+# check files to add
+for file in files_to_add:
+    if not re.search(FILENAME_REGEX, file):  # check if the file is a valid filename
+        print_error(f"{cmd}: error: invalid filename '{file}'")
     if not Path(file).exists():  # check if the file exists
-        print(f"{cmd}: error: can not open '{file}'", file=sys.stderr)
-        sys.exit(1)
+        print_error(f"{cmd}: error: can not open '{file}'")
     if not Path(file).is_file():  # check if the file is a regular file
-        print(f"{cmd}: error: '{file}' is not a regular file", file=sys.stderr)
-        sys.exit(1)
+        print_error(f"{cmd}: error: '{file}' is not a regular file")
 
-index_dir = Path(".mygit/index")
-if not index_dir.exists():
-    index_dir.mkdir()   # creat  a new index directory under .mygit/
+# update index & staged hashes for deleted files
+indexed_files = get_indexed_files()
+all_files = get_local_files()
+staged_hashes = get_staged_file_hashes()
+indexed_files = set(file for file in indexed_files if file in all_files) # remove deleted files from index
+staged_hashes = {file: staged_hashes[file] for file in staged_hashes if file in indexed_files}  # remove deleted files from staged hashes
+for file in files_to_add: # add new files to the index
+    indexed_files.add(file)
+write_indexed_files(indexed_files)  # write the indexed files
 
-for file in files:
-    shutil.copy(file, index_dir)
+# add new files to the staging area & update staged hashes
+committed_hashes = get_committed_file_hashes()
+for file in files_to_add:
+    file_hash = hash_file(Path(file))
+    if file_hash != committed_hashes.get(file, None) and file_hash != staged_hashes.get(file, None):
+        shutil.copy(file, STAGE_DIR / file) # copy to staging area
+        staged_hashes[file] = file_hash # update staged hashes
+
+# write the new staged hashes
+with open(STAGE_HASH, "w") as f:
+    for filename, filehash in staged_hashes.items():
+        f.write(f"{filename} {filehash}\n")
