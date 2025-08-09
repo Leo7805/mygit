@@ -101,10 +101,6 @@ def write_commit_info(commit_info: dict[str, list[str, str]]) -> None:
         for file, (hash, commit_id) in commit_info.items():
             f.write(f"{file} {hash} {commit_id}\n")
 
-# get committed numbers
-def get_commit_numbers() -> list[str]:
-    with open(COMMIT_HISTORY, "r") as f:
-        return [line.strip().split()[0] for line in f.readlines()]
 
 # git-add all indexed files
 def add_to_index(files: list[str]) -> None:
@@ -144,7 +140,7 @@ def update_repo(commit_id: int) -> None:
     commit_info = get_commit_info()  # get committed file info
     index_info = get_index_info()  # get indexed file info
     commit_dir = REPO_DIR / f"commit_{commit_id}"
-    
+
     # remove deleted files
     for file in commits:
         if file not in index_info:  # if the file is not indexed
@@ -175,3 +171,41 @@ def write_commit_history(commit_id: int, message: str) -> None:
         f.write(f"{commit_id} {message}\n")
         f.write(content)
     print(f"Committed as commit {commit_id}")
+
+# read committed IDs
+def read_commit_IDs() -> list[str]:
+    with open(COMMIT_HISTORY, "r") as f:
+        return [line.strip().split()[0] for line in f.readlines()]
+
+# get snapshot info
+def read_snapshot_info(commit_id: str) -> dict[str, str]:
+    snapshot_file = REPO_DIR / f"snapshot_{commit_id}"
+    if not snapshot_file.exists():
+        return {}
+    with open(snapshot_file, "r") as f:
+        return dict(line.strip().split() for line in f.readlines())
+
+# check if file exists in commit n
+def check_commit_file(commit_id: str, file_name: str) -> bool:
+    snapshot_info = read_snapshot_info(commit_id)
+    return file_name in snapshot_info   
+
+# show file contents
+def show_file_contents(file_name: str, commit_id: str) -> None:
+    # show index file
+    if not commit_id:
+        show_index_file(file_name)
+        return
+    # show file in commit n
+    snapshot_info = read_snapshot_info(commit_id)
+    file_commit_id = snapshot_info.get(file_name, None)
+    if file_commit_id is None:
+        print_error(f"Fatal error!")
+    with open(REPO_DIR / f"commit_{file_commit_id}" / file_name, "r") as f:
+        print(f.read(), end='')
+
+# show index file contents
+def show_index_file(file_name: str) -> None:
+    staged_file = STAGE_DIR / file_name
+    with open(staged_file, "r") as f:
+        print(f.read(), end='')

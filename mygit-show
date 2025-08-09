@@ -12,12 +12,13 @@ Author:
     - date: <09/08/2025>
 
 Version:
-    - 0.1
-    - 09/08/2025
+    - 0.3
+    - 10/08/2025
 """
 
 
 import sys
+import re
 from pathlib import Path
 from mygit_helper import *
 
@@ -26,20 +27,25 @@ cmd = Path(sys.argv[0]).name  # get the command name
 check_mygit_dir(cmd)  # check if ".mygit/" exists
 
 # check argument count
-if len(sys.argv) != 2:
+if len(sys.argv) != 2 or sys.argv[1].startswith('-'):
     print_error(f"usage: {cmd} <commit>:<filename>")
 
-# parse the commit and filename
-commit_no, file_name = sys.argv[1].split(":")
-# a. check commit number
-if commit_no:
-    commit_numbers = get_commit_numbers()
-    if commit_no not in commit_numbers:
-        print_error(f"{cmd}: error: unknown commit '{commit_no}'")
-# b. check if filename is valid
-if not is_valid_filename(file_name):
-    print_error(f"{cmd}: error: invalid filename '{file_name}'")
+commit_id, file_name = sys.argv[1].split(":") # parse the commit and filename
 
-# show file contents
-if commit_no:
-    
+# check commit ID and filename
+if commit_id:
+    commit_ids = read_commit_IDs()
+    if commit_id not in commit_ids:
+        print_error(f"{cmd}: error: unknown commit '{commit_id}'")
+    if not is_valid_filename(file_name): # check if filename is valid
+        print_error(f"{cmd}: error: invalid filename '{file_name}'")
+    if not check_commit_file(commit_id, file_name):
+        print_error(f"{cmd}: error: file '{file_name}' not found in commit {commit_id}")
+else:
+    if not is_valid_filename(file_name): # check if filename is valid
+        print_error(f"{cmd}: error: invalid filename '{file_name}'")
+    indices = get_indices()
+    if file_name not in indices:
+        print_error(f"{cmd}: error: file '{file_name}' not found in index")
+
+show_file_contents(file_name, commit_id)    # show file contents
