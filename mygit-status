@@ -1,18 +1,18 @@
 #!/usr/bin/env python3
 
 """
-    mygit-status: shows the status of files in the current directory, the index, and the repository.
-    Usage:
-        mygit-status
+mygit-status: shows the status of files in the current directory, the index, and the repository.
+Usage:
+    mygit-status
 
-    Author:
-        - name: <Jin Liu>
-        - email: <z5596858@ad.unsw.edu.au>
-        - date: <08/08/2025>
+Author:
+    - name: <Jin Liu>
+    - email: <z5596858@ad.unsw.edu.au>
+    - date: <08/08/2025>
 
-    Version:
-        - 0.1
-        - 08/08/2025
+Version:
+    - 0.1
+    - 08/08/2025
 
 """
 

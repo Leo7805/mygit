@@ -5,23 +5,24 @@ mygit-init: initialize a new mygit repository
 Usage:
     mygit-init
 
-author:
+Author:
     - name: <Jin Liu>
     - email: <z5596858@ad.unsw.edu.au>
     - date: <25/07/2025>
 
-version:
-    - 0.3
-    - 08/08/2025
+Version:
+    - 0.4
+    - 09/08/2025
 """
 
 import sys
 from pathlib import Path
-# import mygit_helper as helper
 from mygit_helper import *
 
-# check argument count
+
 cmd = Path(sys.argv[0]).name  # get the command name
+
+# check argument count
 if len(sys.argv) > 1:
     print_error(f"usage: {cmd}")
 
@@ -33,10 +34,9 @@ if MYGIT_DIR.exists():
 MYGIT_DIR.mkdir()
 print("Initialized empty mygit repository in .mygit")
 
-# create subdirectories
+# create subdirectories and files
 STAGE_DIR.mkdir()  # Staging area
 REPO_DIR.mkdir()  # Repository
-COMMIT_HASH.touch()  # Commit file log
-STAGE_HASH.touch()  # Index file log
-COMMIT_HISTORY.touch()  # Commit history log
-INDEX.touch()  # Index file List
+INDEX_INFO.touch()  # index file info
+COMMIT_INFO.touch()  # commit file info
+COMMIT_HISTORY.touch()  # commit history
