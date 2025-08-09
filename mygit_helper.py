@@ -12,11 +12,12 @@ version:
     - 09/08/2025
 """
 
+from email import message
 import hashlib
-import os
-from pathlib import Path
 import re
+import shutil
 import sys
+from pathlib import Path
 
 
 # common files & directories
@@ -25,22 +26,14 @@ CUR_DIR = Path(".")
 MYGIT_DIR = CUR_DIR / ".mygit"  # .mygit directory
 INDEX_INFO = MYGIT_DIR / "index_info"  # Index file, each line: <indexed filename> <hash value>
 STAGE_DIR = MYGIT_DIR / "STAGED"  # Staging area directory
-COMMIT_INFO = MYGIT_DIR / "commit_info"  # Commit information file, each line: <commit_id> <commit_message>
+COMMIT_INFO = MYGIT_DIR / "commit_info"  # Commit information file, each line: <commit_file> <hash value> <commit_id>
 COMMIT_HISTORY = MYGIT_DIR / "commit_history"  # Commit history file, each line: <commit_id> <commit_message>
 REPO_DIR = MYGIT_DIR / "REPO"  # Repository directory
-# STAGE_HASH = MYGIT_DIR / "stage_hash"  # staged files hashes, each line: <staged filename> <hash value>
-# COMMIT_HASH = MYGIT_DIR / "commit_hash"  # committed files hashes, each line: <committed filename> <hash value>
-# INDEX = MYGIT_DIR / "index"  # Index file, each line: <indexed filename>
-# INDEX = MYGIT_DIR / "index"  # Index file, each line: <indexed filename> <hash value>
 
 # regex for valid filenames
 FILENAME_REGEX = r"^[a-zA-Z0-9][a-zA-Z0-9_.-]*$"
 
-# track all file status globally
-# file_status = {}
-
-
-# print error message
+# print error message and exit
 def print_error(info: str) -> None:
     print(info, file=sys.stderr)
     sys.exit(1)
@@ -71,18 +64,6 @@ def get_local_files() -> list[str]:
     file_names.sort()
     return file_names
 
-# read index
-# def read_index() -> dict[str, list[str, str]]:
-#     if not INDEX_HASH.exists():
-#         return {}
-#     with open(INDEX_HASH, "r") as f:
-#         return {line.strip().split()[0]: line.strip().split()[1:] for line in f.readlines()}
-
-# get indexed files
-# def get_indexed_files() -> set[str]:
-#     with open(INDEX, "r") as f:
-#         return {line.strip() for line in f.readlines()}
-    
 # read indexed files:  <filename> <hash value>
 def get_index_info() -> dict[str, str]:
     with open(INDEX_INFO, "r") as f:
@@ -99,29 +80,13 @@ def write_index_info(indexed_files: dict[str, str]) -> None:
         for file, hash in indexed_files.items():
             f.write(f"{file} {hash}\n")
 
-# write indexed files
-# def write_indexed_files(indexed_files: set[str]) -> None:
-#     with open(INDEX, "w") as f:
-#         for file in indexed_files:
-#             f.write(f"{file}\n")
-
-# get staged file hashes
-# def get_staged_file_hashes() -> dict[str, str]:
-#     with open(STAGE_HASH, "r") as f:
-#         return {line.strip().split()[0]: line.strip().split()[1] for line in f.readlines()}
-
-# get staged files
-# def get_staged_files() -> list[str]:
-#     with open(STAGE_HASH, "r") as f:
-#         return [line.strip().split()[0] for line in f.readlines()]
-
-# get committed file info: filename filehash
-# def get_committed_file_hashes() -> dict[str, str]:
-#     with open(COMMIT_HASH, "r") as f:
-#         return {line.strip().split()[0]: line.strip().split()[1] for line in f.readlines()}
-
 # get committed files info: filename filehash
-def get_commit_info() -> dict[str, str]:
+def get_commit_info() -> dict[str, list[str, str]]:
+    with open(COMMIT_INFO, "r") as f:
+        return {line.strip().split()[0]: [line.strip().split()[1], line.strip().split()[2]] for line in f.readlines()}
+
+# get commit hashes
+def get_commit_hashes() -> dict[str, str]:
     with open(COMMIT_INFO, "r") as f:
         return {line.strip().split()[0]: line.strip().split()[1] for line in f.readlines()}
 
@@ -131,31 +96,82 @@ def get_commits() -> list[str]:
         return [line.strip().split()[0] for line in f.readlines()]
 
 # write committed files info: filename filehash
-def write_commit_info(commit_info: dict[str, str]) -> None:
+def write_commit_info(commit_info: dict[str, list[str, str]]) -> None:
     with open(COMMIT_INFO, "w") as f:
-        for file, hash in commit_info.items():
-            f.write(f"{file} {hash}\n")
+        for file, (hash, commit_id) in commit_info.items():
+            f.write(f"{file} {hash} {commit_id}\n")
 
 # get committed numbers
 def get_commit_numbers() -> list[str]:
     with open(COMMIT_HISTORY, "r") as f:
         return [line.strip().split()[0] for line in f.readlines()]
 
-# get file status
-# def get_file_status(file: str) -> str:
-#     index = read_index()
-#     if file not in index:
-#         return "untracked"
-#     if 
-#     if index[file][0] != hash_file(Path(file)):
-#         return "unstaged"
-#     return "staged"
+# git-add all indexed files
+def add_to_index(files: list[str]) -> None:
+    index_info = get_index_info()
 
-# test
-# def main():
-#     print(f"hash: {hash_file(Path('mygit_helper.py'))}")
-#     print(f"index: {read_index()}")
+    for file in files:
 
+        # remove deleted files from index
+        if not Path(file).exists():
+            del index_info[file]
+            Path(STAGE_DIR / file).unlink(missing_ok=True)  # remove file from staging area
+            continue
 
-# if __name__ == "__main__":
-#     main()
+        # update new file and modified file
+        file_hash = hash_file(Path(file))
+        if file not in index_info or index_info[file] != file_hash:
+            shutil.copy(file, STAGE_DIR / file)  # copy to staging area
+            index_info[file] = file_hash
+
+    write_index_info(index_info)  # write indexed files
+
+# get current commit id
+def get_commit_id() -> int:
+    commit_id = 0
+    for dir in REPO_DIR.glob("commit_*"):
+        if dir.is_dir():
+            commit_id += 1
+    return commit_id
+
+# update repo info and commit changes
+def update_repo(commit_id: int) -> None:
+    # create commit directory for current commit
+    commit_dir = REPO_DIR / f"commit_{commit_id}"
+    commit_dir.mkdir(parents=True, exist_ok=True)
+
+    commits = get_commits() # get commited file lists
+    commit_info = get_commit_info()  # get committed file info
+    index_info = get_index_info()  # get indexed file info
+    commit_dir = REPO_DIR / f"commit_{commit_id}"
+    
+    # remove deleted files
+    for file in commits:
+        if file not in index_info:  # if the file is not indexed
+            del commit_info[file]  # remove file from commit info
+
+    # update repo info & copy files
+    for file in index_info:
+        # update new file and modified file
+        if file not in commits or index_info[file] != commit_info[file][0]:  # if the file is not committed yet
+            commit_info[file] = [index_info[file], str(commit_id)]  # add file to commit info
+            shutil.copy(STAGE_DIR / file, commit_dir / file)  # copy file to commit directory
+
+    write_commit_info(commit_info)  # write commit info to commit_info file
+
+# write current commit info to a snapshot file
+def write_snapshot(commit_id: int) -> None:
+    snapshot_file = REPO_DIR / f"snapshot_{commit_id}"
+    commit_info = get_commit_info()
+    with open(snapshot_file, "w") as f:
+        for file, (hash, file_commit_id) in commit_info.items():
+            f.write(f"{file} {file_commit_id}\n")
+
+# write the commit message to the commit history file
+def write_commit_history(commit_id: int, message: str) -> None:
+    with open(COMMIT_HISTORY, "r+") as f:
+        content = f.read()
+        f.seek(0)
+        f.write(f"{commit_id} {message}\n")
+        f.write(content)
+    print(f"Committed as commit {commit_id}")

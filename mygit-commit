@@ -12,21 +12,19 @@ Author:
     - date: <25/07/2025>
 
 Version:
-    - 0.6
-    - 09/08/2025
+    - 1.0
+    - 10/08/2025
 """
 
-from calendar import c
 import sys
 from pathlib import Path
 import shutil
 from mygit_helper import *
 
 
-cmd = Path(sys.argv[0]).name  # get the command name
+cmd = Path(sys.argv[0]).name # get the command name
 args = sys.argv[1:] # get the arguments
-
-check_mygit_dir(cmd)  # check if ".mygit/" exists
+check_mygit_dir(cmd) # check if ".mygit/" exists
 
 # check if the arguments are valid
 if len(args) == 2 and args[0] == '-m' and not args[1].startswith('-'):
@@ -38,49 +36,19 @@ else:
 
 message = args[-1] # get commit message
 
-# check if staged files are empty
-if not STAGE_DIR.exists() or not any(STAGE_DIR.iterdir()):
+# git-add all indexed files
+if args[0] == '-a':
+    indexed_files = get_indices()  # get indexed files
+    add_to_index(indexed_files)  # add all indexed files to the staging area
+
+# check if there is nothing to commit
+index_hashes = get_index_info()
+commit_hashes = get_commit_hashes()
+if index_hashes == commit_hashes:
     print("nothing to commit")
     sys.exit(0)
 
-# create commit directory: e.g., commit_3
-commit_num = 0 # save current commit number
-for file in REPO_DIR.iterdir():
-    if file.is_dir():
-        commit_num += 1
-commit_dir = REPO_DIR / f"commit_{commit_num}"
-commit_dir.mkdir(parents=True, exist_ok=True)
-
-# move the files from the staging area to the repository
-for file in STAGE_DIR.iterdir():
-    if file.is_file():
-        shutil.move(file, commit_dir / file.name)
-
-# clear the staged files hashes
-with open(STAGE_HASH, "w") as f:
-    pass
-
-# write the commit message to the commit history file
-with open(COMMIT_HISTORY, "r+") as f:
-    content = f.read()
-    f.seek(0)
-    f.write(f"{commit_num} {message}\n")
-    f.write(content)
-print(f"Committed as commit {commit_num}")
-
-# Update committed files hashes
-# a. read last committed files hashes
-with open(COMMIT_HASH, "r") as f:
-    committed_hashes = {line.strip().split()[0]: line.strip().split()[1] for line in f.readlines()}
-# b. delete file hashes that are no longer indexed
-indexed_files = get_indexed_files() # read current indexed files
-for file in list(committed_hashes.keys()):
-    if file not in indexed_files:
-        del committed_hashes[file]
-# c. update committed file hashes
-for file in commit_dir.iterdir():
-    committed_hashes[file.name] = hash_file(file)
-# d. write updated committed file hashes
-with open(COMMIT_HASH, "w") as f:
-    for file, hash in committed_hashes.items():
-        f.write(f"{file} {hash}\n")
+commit_id = get_commit_id()  # get current commit id (start from 0)
+update_repo(commit_id)  # update repo info and commit changes
+write_snapshot(commit_id)  # write snapshot file
+write_commit_history(commit_id, message)  # write commit history
