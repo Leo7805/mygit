@@ -1,0 +1,44 @@
+#!/usr/bin/env python3
+
+"""
+mygit-branch either creates a branch, deletes a branch, or lists current branch names.
+Usage:
+    mygit-branch [-d] [branch-name]
+
+Author:
+    - name: <Jin Liu>
+    - email: <z5596858@ad.unsw.edu.au>
+    - date: <11/08/2025>
+
+Version:
+    - 1.0
+    - 11/08/2025
+"""
+
+import sys
+from pathlib import Path
+from mygit_helper import *
+
+cmd = Path(sys.argv[0]).name  # get the command name
+check_mygit_dir(cmd)  # check if ".mygit/" exists
+
+# check argument count
+if len(sys.argv) > 3:
+    print_error(f"usage: {cmd} [-d] [branch-name]")
+
+# check if the first argument is an option
+is_delete = False
+if is_option(sys.argv[1]):
+    if sys.argv[1] != "-d":
+        print_error(f"usage: {cmd} [-d] [branch-name]")
+    else:
+        if len(sys.argv) != 3:
+            print_error(f"usage: {cmd} [-d] [branch-name]")
+        is_delete = True
+branch_name = '' if len(sys.argv) == 1 else sys.argv[-1]
+is_list = True if len(sys.argv) == 1 else False
+
+if is_delete:
+    delete_branch(branch_name)
+else:
+    create_branch(branch_name)

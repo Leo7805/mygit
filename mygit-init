@@ -11,8 +11,8 @@ Author:
     - date: <25/07/2025>
 
 Version:
-    - 0.4
-    - 09/08/2025
+    - 1.0
+    - 11/08/2025
 """
 
 import sys
@@ -30,13 +30,5 @@ if len(sys.argv) > 1:
 if MYGIT_DIR.exists():
     print_error(f"{cmd}: error: .mygit already exists")
 
-# create a ".mygit" directory
-MYGIT_DIR.mkdir()
-print("Initialized empty mygit repository in .mygit")
-
-# create subdirectories and files
-STAGE_DIR.mkdir()  # Staging area
-REPO_DIR.mkdir()  # Repository
-INDEX_INFO.touch()  # index file info
-COMMIT_INFO.touch()  # commit file info
-COMMIT_HISTORY.touch()  # commit history
+# create .mygit/ and subitems
+create_repo()

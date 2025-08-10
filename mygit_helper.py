@@ -20,18 +20,61 @@ import sys
 from pathlib import Path
 
 
-# common files & directories
-# CUR_DIR = Path("__file__").resolve().parent
-CUR_DIR = Path(".") 
-MYGIT_DIR = CUR_DIR / ".mygit"  # .mygit directory
-INDEX_INFO = MYGIT_DIR / "index_info"  # Index file, each line: <indexed filename> <hash value>
-STAGE_DIR = MYGIT_DIR / "STAGED"  # Staging area directory
-COMMIT_INFO = MYGIT_DIR / "commit_info"  # Commit information file, each line: <commit_file> <hash value> <commit_id>
-COMMIT_HISTORY = MYGIT_DIR / "commit_history"  # Commit history file, each line: <commit_id> <commit_message>
-REPO_DIR = MYGIT_DIR / "REPO"  # Repository directory
+# Global files & directories
+FILENAME_REGEX = r"^[a-zA-Z0-9][a-zA-Z0-9_.-]*$" # regex for valid filenames
 
-# regex for valid filenames
-FILENAME_REGEX = r"^[a-zA-Z0-9][a-zA-Z0-9_.-]*$"
+MYGIT_DIR = Path(".mygit")  # mygit repository directory
+BRANCHES_FILE = MYGIT_DIR / "branches"  # Branches file, each line: <branch_name>
+MAIN_BRANCH = "trunk" # main branch name
+CURRENT_BRANCH = MAIN_BRANCH
+BRANCH_DIR = MYGIT_DIR / CURRENT_BRANCH  # default branch directory
+INDEX_INFO = BRANCH_DIR / "index_info"  # Index file, each line: <indexed filename> <hash value>
+STAGE_DIR = BRANCH_DIR / "STAGED"  # Staging area directory
+COMMIT_INFO = BRANCH_DIR / "commit_info"  # Commit information file, each line: <commit_file> <hash value> <commit_id>
+COMMIT_HISTORY = BRANCH_DIR / "commit_history"  # Commit history file, each line: <commit_id> <commit_message>
+REPO_DIR = BRANCH_DIR / "REPO"  # Repository directory
+
+# set up mygit directory structure
+def setUp(cmd: str) -> None:
+    check_mygit_dir(cmd)    # check if .mygit directory exists
+
+    global CURRENT_BRANCH, BRANCH_DIR, INDEX_INFO, STAGE_DIRCOMMIT_INFO, COMMIT_HISTORY, REPO_DIR
+
+    # get current branch name
+    with open(BRANCHES_FILE, "r") as f:
+        for line in f:
+            if line.startswith('@'):
+                CURRENT_BRANCH = line.strip()[1:]
+                break
+
+    # update branch directory
+    BRANCH_DIR = MYGIT_DIR / CURRENT_BRANCH
+    INDEX_INFO = BRANCH_DIR / "index_info"  # Index file, each line: <indexed filename> <hash value>
+    STAGE_DIR = BRANCH_DIR / "STAGED"  # Staging area directory
+    COMMIT_INFO = BRANCH_DIR / "commit_info"  # Commit information file, each line: <commit_file> <hash value> <commit_id>
+    COMMIT_HISTORY = BRANCH_DIR / "commit_history"  # Commit history file, each line: <commit_id> <commit_message>
+    REPO_DIR = BRANCH_DIR / "REPO"  # Repository directory
+
+# mygit-init, create a git repo
+def create_repo() -> None:
+    # create a ".mygit" directory
+    MYGIT_DIR.mkdir()
+    STAGE_DIR.mkdir()  # Staging area
+    REPO_DIR.mkdir()  # Repository
+    INDEX_INFO.touch()  # index file info
+    COMMIT_INFO.touch()  # commit file info
+    COMMIT_HISTORY.touch()  # commit history
+
+    with open(BRANCHES_FILE, "w") as f:
+        f.write('@' + MAIN_BRANCH) # start with '@', means current branch
+
+    print("Initialized empty mygit repository in .mygit")
+
+# get current branch
+def get_current_branch() -> str:
+    with open(BRANCHES_FILE, "r") as f:
+        return f.readline().strip()
+
 
 # print error message and exit
 def print_error(info: str) -> None:
@@ -40,7 +83,7 @@ def print_error(info: str) -> None:
 
 # check if .mygit directory exists
 def check_mygit_dir(cmd: str) -> None:
-    if not Path(".mygit").exists():
+    if not MYGIT_DIR.exists():
         print_error(f"{cmd}: error: mygit repository directory .mygit not found")
 
 # hash a file
@@ -339,3 +382,33 @@ def get_file_status() -> dict[str, str]:
                 status[file] = "file changed, different changes staged for commit"
 
     return status
+
+# delete branch
+def delete_branch(branch_name: str) -> None:
+    branches = get_branches()
+    if branch_name not in branches:
+        print_error(f"Branch '{branch_name}' does not exist.")
+        return
+    branches.remove(branch_name)
+    write_branches(branches)
+    print(f"Deleted branch '{branch_name}'.")
+
+# create branch
+def create_branch(branch_name: str) -> None:
+    branches = get_branches()
+    if branch_name in branches:
+        print_error(f"Branch '{branch_name}' already exists.")
+        return
+    branches.append(branch_name)
+    write_branches(branches)
+    print(f"Created branch '{branch_name}'.")
+
+# list branches
+def list_branches() -> None:
+    branches = get_branches()
+    if not branches:
+        print("No branches found.")
+        return
+    print("Current branches:")
+    for branch in branches:
+        print(f" - {branch}")
