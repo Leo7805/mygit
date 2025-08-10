@@ -8,8 +8,8 @@ author:
     - date: <25/07/2025>
 
 version:
-    - 0.6
-    - 09/08/2025
+    - 1.0
+    - 11/08/2025
 """
 
 from email import message
@@ -246,6 +246,7 @@ def check_remove_safety(file_name: str, script_name: str) -> None:
     file_hash = hash_file(file_name)
     index_hash = index_hashes.get(file_name)
     commit_hash = commit_hashes.get(file_name)
+
     if file_hash != index_hash:
         if index_hash != commit_hash:
             print_error(f"{script_name}: error: '{file_name}' in index is different to both the working file and the repository")
@@ -277,3 +278,64 @@ def remove_working_files(file_names: list[str]) -> None:
 def remove_files(file_names: list[str]) -> None:
     remove_cached_files(file_names)  # remove files from index
     remove_working_files(file_names)  # remove files from working area
+
+# get status of files
+def get_file_status() -> dict[str, str]:
+    status = {}
+    index_hashes = get_index_info()
+    commit_hashes = get_commit_hashes()
+    
+    local_files = get_local_files()   # read files in current directory
+
+    # status for deleted indexed files
+    for file in commit_hashes:
+        if file not in index_hashes:
+            if file in local_files:
+                status[file] = "deleted from index"
+            else:
+                status[file] = "file deleted, deleted from index"
+
+    # status for deleted local files
+    for file in index_hashes:
+        if file not in local_files:
+            index_hash = index_hashes[file]
+            commit_hash = commit_hashes.get(file)
+
+            if file not in commit_hashes: # haven't been committed yet
+                status[file] = "added to index, file deleted"
+            elif index_hash == commit_hash: # commit the delete change
+                status[file] = "file deleted"
+            else:   # file has been committed once, changes staged, but now deleted
+                status[file] = "file deleted, changes staged for commit"
+
+    # status for local files
+    for file in local_files:
+        # file that is not in index
+        if file not in index_hashes and file not in commit_hashes:  # file is not indexed and not committed
+            status[file] = "untracked"
+            continue
+
+        file_hash = hash_file(file)
+        index_hash = index_hashes.get(file)
+        commit_hash = commit_hashes.get(file)
+
+        # indexed file that has no working changes and no staged changes
+        if file_hash == index_hash == commit_hash:
+            status[file] = "same as repo"
+            continue
+
+        if file not in commit_hashes:   # haven't been committed yet
+            if file_hash == index_hash:
+                status[file] = "added to index" # indexed, not changed, not committed
+            else:
+                status[file] = "added to index, file changed"   # indexed, changed, not committed
+        elif index_hash:   # now commit, file has been committed once
+            if index_hash == commit_hash:
+                if file_hash != index_hash: # changed not staged
+                    status[file] = "file changed, changes not staged for commit"
+            elif file_hash == index_hash:   # git-add new change, need to commit
+                status[file] = "file changed, changes staged for commit"
+            elif file_hash != index_hash:
+                status[file] = "file changed, different changes staged for commit"
+
+    return status

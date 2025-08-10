@@ -11,51 +11,23 @@ Author:
     - date: <08/08/2025>
 
 Version:
-    - 0.1
-    - 08/08/2025
+    - 1.1
+    - 11/08/2025
 
 """
 
 import sys
-import re
 from pathlib import Path
 from mygit_helper import *
 
 
-cmd = Path(sys.argv[0]).name
-
+cmd = Path(sys.argv[0]).name # get command name
 check_mygit_dir(cmd)  # check if ".mygit/" exists
 
 # check argument count
 if len(sys.argv) != 1:
     print_error(f"usage: {cmd}")
 
-# read files in current directory
-file_names = []
-for file in CUR_DIR.glob("*"):
-    if file.is_file() and re.search(FILENAME_REGEX, file.name):
-        file_names.append(file.name)
-file_names.sort()
-
-# read indexed files
-file_commit_info = read_index()
-indexed_files = list(file_commit_info.keys())
-all_files = set(file_names + indexed_files) 
-# set file status
-file_status = {}
-for file in all_files:
-    if file not in indexed_files:
-        file_status[file] = "untracked"
-    else:
-        if file_commit_info[file][1] != "####": # committed
-            if file not in file_names: # deleted
-                file_status[file] = "deleted" # deleted: commit yet and indexed
-        else: # indexed yet not committed
-            if file not in file_names:
-                file_status[file] = "indexed_deleted" # indexed and file deleted
-    get_file_status(file)
-
-deleted_files = [file for file in indexed_files if file not in file_names]
-
-for file in all_files:
-    print(f"{file} - {get_file_status(file)}")
+file_status = get_file_status() # get the status of all local files and indexed files
+for file, status in sorted(file_status.items(), key=lambda x: x[0]):
+    print(f"{file} - {status}")
