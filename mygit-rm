@@ -1,0 +1,58 @@
+#!/usr/bin/env python3
+
+"""
+mygit-rm: removes a file from the index, or, from the current directory and the index.
+
+Usage:
+    mygit-rm [--force] [--cached] filenames...
+
+Author:
+    - name: <Jin Liu>
+    - email: <z5596858@ad.unsw.edu.au>
+    - date: <10/08/2025>
+
+Version:
+    - 1.0
+    - 11/08/2025
+"""
+
+import sys
+from mygit_helper import *
+
+cmd = Path(sys.argv[0]).name  # get the command name
+args = sys.argv[1:] # get the arguments
+check_mygit_dir(cmd) # check if ".mygit/" exists
+
+# check if the arguments are valid and save them
+OPTIONS = ['--cached', '--force']
+# a. option error
+for arg in args:
+    if is_option(arg) and arg not in OPTIONS:
+        print_error(f"usage: {cmd} [--force] [--cached] <filenames>")
+file_names = [arg for arg in args if not is_option(arg)]
+# b. no filename arguments error
+if not file_names:
+    print_error(f"usage: {cmd} [--force] [--cached] <filenames>")
+is_force = True if '--force' in args else False
+is_cached = True if '--cached' in args else False
+
+# validate file and ensure removal safety
+for file_ in file_names:
+    if not is_valid_filename(file_):
+        print_error(f"{cmd}: error: invalid filename '{file_}'")
+    if not is_file_indexed(file_):
+        print_error(f"{cmd}: error: '{file_}' is not in the mygit repository")
+    if not is_force:
+        if is_cached:
+            check_remove_cached_safety(file_, cmd)  # check remove safety for "mygit-rm --cached"
+        else:
+            check_remove_safety(file_, cmd) # check remove safety for "mygit-rm"
+
+# test options & args
+# print(f"options: force: {is_force}, cached: {is_cached}, files: {file_names}")
+
+# remove files
+if is_cached:
+    remove_cached_files(file_names)
+else:
+    remove_files(file_names)

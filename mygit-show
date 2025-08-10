@@ -40,12 +40,12 @@ if commit_id:
     if not is_valid_filename(file_name): # check if filename is valid
         print_error(f"{cmd}: error: invalid filename '{file_name}'")
     if not check_commit_file(commit_id, file_name):
-        print_error(f"{cmd}: error: file '{file_name}' not found in commit {commit_id}")
+        print_error(f"{cmd}: error: '{file_name}' not found in commit {commit_id}")
 else:
     if not is_valid_filename(file_name): # check if filename is valid
         print_error(f"{cmd}: error: invalid filename '{file_name}'")
     indices = get_indices()
     if file_name not in indices:
-        print_error(f"{cmd}: error: file '{file_name}' not found in index")
+        print_error(f"{cmd}: error: '{file_name}' not found in index")
 
 show_file_contents(file_name, commit_id)    # show file contents

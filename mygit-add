@@ -12,14 +12,13 @@ Author:
     - date: <25/07/2025>
 
 Version:
-    - 0.6
+    - 0.7
     - 09/08/2025
 """
 
 import sys
 import shutil
 from pathlib import Path
-from importlib.metadata import files
 from mygit_helper import *
 
 
@@ -44,37 +43,3 @@ for file in files_to_add:
         print_error(f"{cmd}: error: '{file}' is not a regular file")
 
 add_to_index(files_to_add)  # git-add files to index
-
-# update indexes
-# all_files = get_local_files()
-# staged_hashes = get_staged_file_hashes()
-# indexed_files = set(file for file in indexed_files if file in all_files) # remove deleted files from index
-# staged_hashes = {file: staged_hashes[file] for file in staged_hashes if file in indexed_files}  # remove deleted files from staged hashes
-# index_info = {file: index_info[file] for file in index_info if not Path(file).exists()}  # remove deleted files from index
-# for file in files_to_add: # add new files to the index
-    # indexed_files.add(file)
-# write_indexed_files(indexed_files)  # write the indexed files
-
-# update indices and staging area
-# commit_hashes = get_commit_hashes()
-# for file in files_to_add:
-
-#     # remove deleted files from index
-#     if not Path(file).exists():
-#         del index_info[file] 
-#         Path(STAGE_DIR / file).unlink(missing_ok=True)  # remove file from staging area
-#         continue
-
-#     # update new file and modified file
-#     file_hash = hash_file(Path(file))
-#     # if file_hash != commit_hashes.get(file, None) and file_hash != index_info.get(file, None): # compare hashes
-#     if file not in index_info or index_info[file] != file_hash:  # if the file is new or modified
-#         shutil.copy(file, STAGE_DIR / file) # copy to staging area
-#         index_info[file] = file_hash # update staged hashes
-
-# write_index_info(index_info) 
-
-# write the new staged hashes
-# with open(STAGE_HASH, "w") as f:
-#     for filename, filehash in staged_hashes.items():
-#         f.write(f"{filename} {filehash}\n")

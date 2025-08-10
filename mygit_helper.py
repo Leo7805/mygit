@@ -209,3 +209,71 @@ def show_index_file(file_name: str) -> None:
     staged_file = STAGE_DIR / file_name
     with open(staged_file, "r") as f:
         print(f.read(), end='')
+
+# check if arguments is a option
+def is_option(arg: str) -> bool:
+    return arg.startswith("-") and len(arg) > 1
+
+# check if the file is in the index
+def is_file_indexed(file_name: str) -> bool:
+    indices = get_indices()
+    return file_name in indices
+
+# check remove safety for "mygit-rm --cached"
+def check_remove_cached_safety(file_name: str, script_name: str) -> None:
+    index_hashes = get_index_info()
+    commit_hashes = get_commit_hashes()
+
+    if not Path(file_name).exists():
+        return
+
+    file_hash = hash_file(file_name)
+    index_hash = index_hashes.get(file_name)
+    commit_hash = commit_hashes.get(file_name)
+
+    if file_hash != index_hash and index_hash != commit_hash:
+        print_error(f"{script_name}: error: '{file_name}' in index is different to both the working file and the repository")
+
+# check remove safety for "mygit-rm"
+def check_remove_safety(file_name: str, script_name: str) -> None:
+    index_hashes = get_index_info()
+    commit_hashes = get_commit_hashes()
+
+    # if file does not exist, it's safe to delete
+    if not Path(file_name).exists():    
+        return
+    
+    file_hash = hash_file(file_name)
+    index_hash = index_hashes.get(file_name)
+    commit_hash = commit_hashes.get(file_name)
+    if file_hash != index_hash:
+        if index_hash != commit_hash:
+            print_error(f"{script_name}: error: '{file_name}' in index is different to both the working file and the repository")
+        else: # git-commit the indexed file
+            print_error(f"{script_name}: error: '{file_name}' in the repository is different to the working file")
+    else: # git-add changes, haven't committed yet
+        if index_hash != commit_hash:
+            print_error(f"{script_name}: error: '{file_name}' has staged changes in the index")
+
+# remove files from index
+def remove_indexed_files(file_names: list[str]) -> None:
+    index_hashes = get_index_info()
+    for file_name in file_names:
+        if file_name in index_hashes:
+            del index_hashes[file_name]  # remove file from index
+            Path(STAGE_DIR / file_name).unlink(missing_ok=True)  # remove file from staging area
+    write_index_info(index_hashes)  # write updated index info
+
+# remove files from stage area
+def remove_cached_files(file_names: list[str]) -> None:
+    remove_indexed_files(file_names)  # remove files from index
+
+# remove files from working area
+def remove_working_files(file_names: list[str]) -> None:
+    for file_name in file_names:
+        Path(file_name).unlink(missing_ok=True)  # remove file from working directory
+
+# remove files from working area and indexed area
+def remove_files(file_names: list[str]) -> None:
+    remove_cached_files(file_names)  # remove files from index
+    remove_working_files(file_names)  # remove files from working area
