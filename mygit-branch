@@ -40,5 +40,7 @@ is_list = True if len(sys.argv) == 1 else False
 
 if is_delete:
     delete_branch(branch_name)
+elif is_list:
+    list_branches()
 else:
     create_branch(branch_name)
